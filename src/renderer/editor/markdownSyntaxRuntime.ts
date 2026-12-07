@@ -125,5 +125,13 @@ export function reconfigureEditor(
 }
 
 export function reconfigureAll(pool: InstancePool, options: MarkdownSyntaxOptions): void {
-  pool.forEach((editor) => reconfigureEditor(editor, options, { suppressEmission: true }))
+  pool.forEachEntry((id, editor) => {
+    const baseline = pool.getBaselineDoc(id)
+    const wasClean = baseline !== null && baseline !== undefined && pool.getLiveDoc(id) === baseline
+    reconfigureEditor(editor, options, { suppressEmission: true })
+    if (wasClean) {
+      const nextDoc = pool.getLiveDoc(id)
+      if (nextDoc !== undefined) pool.setBaselineDoc(id, nextDoc)
+    }
+  })
 }

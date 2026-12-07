@@ -98,6 +98,10 @@ export class InstancePool {
     this.instances.forEach((entry) => fn(entry.editor))
   }
 
+  forEachEntry(fn: (documentId: string, editor: Crepe) => void): void {
+    this.instances.forEach((entry, id) => fn(id, entry.editor))
+  }
+
   evictLRU(dirtyDocuments: DocumentState[], activeId: string | null): string | null {
     const dirtyIds = new Set(dirtyDocuments.map((d) => d.id))
     let oldest: InstanceEntry | null = null

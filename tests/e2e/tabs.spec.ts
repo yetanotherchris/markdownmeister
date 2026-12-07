@@ -387,11 +387,21 @@ test('top-bar clip-path groups are neutralised so icons paint on any tab', async
   await openFolderAndFile('alpha.md')
   await openSecondFile('beta.md')
 
-  const clipped = window.locator('.editor-host:visible .milkdown-top-bar svg g[clip-path]')
-  await expect(clipped).toHaveCount(7)
-  const clipValues = await clipped.evaluateAll((els) =>
-    els.map((el) => getComputedStyle(el).clipPath)
+  const svgs = window.locator('.editor-host:visible .milkdown-top-bar svg')
+  const rects = await svgs.evaluateAll((els) =>
+    els.map((el) => {
+      const rect = el.getBoundingClientRect()
+      return { width: rect.width, height: rect.height }
+    })
   )
+  expect(rects.length).toBeGreaterThanOrEqual(15)
+  for (const rect of rects) {
+    expect(rect.width).toBeGreaterThan(0)
+    expect(rect.height).toBeGreaterThan(0)
+  }
+  const clipValues = await window
+    .locator('.editor-host:visible .milkdown-top-bar svg g[clip-path]')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).clipPath))
   for (const value of clipValues) {
     expect(value).toBe('none')
   }

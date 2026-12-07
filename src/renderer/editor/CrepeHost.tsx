@@ -4,11 +4,8 @@ import { CrepeFeature } from '@milkdown/crepe'
 import { editorViewCtx } from '@milkdown/kit/core'
 import { $prose } from '@milkdown/kit/utils'
 import type { EditorView } from '@milkdown/kit/prose/view'
-import { javascript } from '@codemirror/lang-javascript'
-import { LanguageDescription } from '@codemirror/language'
 import { applyToolbarLabels } from './toolbarLabels'
 import { planTaskBackspace } from './taskBackspace'
-import { tightListPlugins } from './tightList'
 import { spellcheckPlugin, type SpellingMenuState } from './spellcheckPlugin'
 import {
   visualSearchPlugin,
@@ -76,15 +73,6 @@ const VIEW_SOURCE_ICON = `
     <path stroke-linecap="round" stroke-linejoin="round" d="M14.25 9.75 16.5 12l-2.25 2.25m-4.5 0L7.5 12l2.25-2.25M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z" />
   </svg>
 `
-
-const codeBlockLanguages = [
-  LanguageDescription.of({
-    name: 'JavaScript',
-    alias: ['js', 'javascript'],
-    extensions: ['js', 'mjs', 'cjs'],
-    load: async () => javascript()
-  })
-]
 
 export default function CrepeHost({
   defaultValue,
@@ -229,7 +217,6 @@ export default function CrepeHost({
           [CrepeFeature.TopBar]: true
         },
         featureConfigs: {
-          [CrepeFeature.CodeMirror]: { languages: codeBlockLanguages },
           [CrepeFeature.TopBar]: {
             buildTopBar(builder) {
               builder.addGroup('view', 'View').addItem('view-source', {
@@ -251,14 +238,6 @@ export default function CrepeHost({
           }
         })
       })
-
-      // Tight/loose list serialization fix (tightList.ts): milkdown's default
-      // bullet_list/list_item runners pass the `spread` attr through as a
-      // string, which remark's stringifier treats as truthy and serializes as
-      // a LOOSE list (blank lines between items). These overrides coerce it to
-      // a real boolean so tight lists round-trip tight; genuinely loose lists
-      // stay loose. Task-item handling is preserved via gfm's extension.
-      tightListPlugins.forEach((plugin) => crepe.editor.use(plugin))
 
       crepe.editor.use($prose(() => spellcheckPlugin((menu) => onSpellingMenuRef.current(menu))))
 

@@ -28,10 +28,10 @@ type GatedInputRule = InputRule & {
 
 /** Which option gates which rule, keyed by the rule's `match.source`. */
 const GATED_RULES: ReadonlyArray<{ source: string; option: keyof MarkdownSyntaxOptions }> = [
-  { source: /(?<![\w:/])(~{1,2})(.+?)\1(?!\w|\/)/.source, option: 'strikethrough' },
+  { source: /(?<![\w:/])(~{1,2})(.+?)\1(?!\w|\/)$/.source, option: 'strikethrough' },
   { source: /^\|(?<col>\d+)[xX](?<row>\d+)\|\s$/.source, option: 'tables' },
   { source: /^\[(?<checked>\s|x)\]\s$/.source, option: 'taskLists' },
-  { source: /(?:\$)([^$]+)(?:\$)$/.source, option: 'math' },
+  { source: /\$([^\s$\uFFFC](?:[^$\uFFFC]*[^\s$\uFFFC])?)\$$/.source, option: 'math' },
   { source: /^\$\$[\s\n]$/.source, option: 'math' }
 ]
 

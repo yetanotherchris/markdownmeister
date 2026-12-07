@@ -270,6 +270,8 @@ function TreeRow({
   // opens the confirmed-delete flow, Shift+F10/Menu opens the context menu
   // anchored to this row.
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    attrs.onKeyDown?.(e)
+    if (e.defaultPrevented) return
     if (e.key === 'F2') {
       e.preventDefault()
       onRenameKey(node.data)
@@ -284,6 +286,7 @@ function TreeRow({
   }
 
   const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    attrs.onClick?.(e)
     if (e.button !== 0) return
     if (isOpenableFile(node.data)) {
       node.select()
@@ -299,10 +302,8 @@ function TreeRow({
 
   return (
     <div
+      {...attrs}
       ref={innerRef}
-      style={attrs.style}
-      className={attrs.className}
-      tabIndex={attrs.tabIndex}
       role="treeitem"
       aria-level={node.level + 1}
       aria-selected={node.isSelected}
@@ -310,6 +311,7 @@ function TreeRow({
       onClick={handleRowClick}
       onKeyDown={onKeyDown}
       onAuxClick={(e) => {
+        attrs.onAuxClick?.(e)
         if (e.button === 1 && node.data.kind === 'file') {
           e.preventDefault()
           onOpenNewTab(node.data)

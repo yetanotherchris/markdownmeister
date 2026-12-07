@@ -166,6 +166,17 @@ describe('markdownSyntaxRemark (spec 030 options→extension matrix)', () => {
       expect(stringify('~~x~~', ALL_OFF)).toContain('~~x~~')
     })
 
+    it('literal ~~text~~ is not escaped when strikethrough is disabled', () => {
+      const processor = unified()
+        .use(remarkParse)
+        .use(remarkStringify)
+        .use(markdownSyntaxRemark({ ...ALL_ON, strikethrough: false }))
+      const tree = processor.runSync(processor.parse('Hello ~~struck~~ world'))
+      expect(processor.stringify(tree as Parameters<typeof processor.stringify>[0]).trim()).toBe(
+        'Hello ~~struck~~ world'
+      )
+    })
+
     it('table node serializes even when the option is off', () => {
       expect(() => stringify('| a |\n| - |', ALL_OFF)).not.toThrow()
       expect(stringify('| a |\n| - |', ALL_OFF)).toContain('|')

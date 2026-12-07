@@ -70,8 +70,14 @@ export function markdownSyntaxRemark(options: MarkdownSyntaxOptions) {
     const fromMarkdownExtensions = data.fromMarkdownExtensions ?? (data.fromMarkdownExtensions = [])
     const toMarkdownExtensions = data.toMarkdownExtensions ?? (data.toMarkdownExtensions = [])
 
+    // Keep the delete node handler even when strikethrough is disabled so
+    // existing delete nodes still serialize, but omit the `~` unsafe-escape
+    // rule when disabled so literal `~~text~~` is not escaped to `\~\~text\~\~`.
+    const strikethroughToMarkdown = gfmStrikethroughToMarkdown()
     toMarkdownExtensions.push(
-      gfmStrikethroughToMarkdown(),
+      options.strikethrough
+        ? strikethroughToMarkdown
+        : { handlers: strikethroughToMarkdown.handlers },
       gfmTableToMarkdown(),
       gfmTaskListItemToMarkdown(),
       gfmAutolinkLiteralToMarkdown(),

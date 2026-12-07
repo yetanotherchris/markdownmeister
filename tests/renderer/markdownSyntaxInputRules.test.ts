@@ -14,10 +14,10 @@ import { DEFAULT_MARKDOWN_SYNTAX_OPTIONS } from '../../src/renderer/editor/markd
  */
 
 const GATED_SOURCES = {
-  strikethrough: /(?<![\w:/])(~{1,2})(.+?)\1(?!\w|\/)/,
+  strikethrough: /(?<![\w:/])(~{1,2})(.+?)\1(?!\w|\/)$/,
   table: /^\|(?<col>\d+)[xX](?<row>\d+)\|\s$/,
   taskList: /^\[(?<checked>\s|x)\]\s$/,
-  mathInline: /(?:\$)([^$]+)(?:\$)$/,
+  mathInline: /\$([^\s$\uFFFC](?:[^$\uFFFC]*[^\s$\uFFFC])?)\$$/,
   mathBlock: /^\$\$[\s\n]$/
 }
 

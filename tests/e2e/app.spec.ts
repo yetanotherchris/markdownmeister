@@ -110,10 +110,22 @@ test('bullet and ordered list markers both render (clip-path neutralised)', asyn
   // mount before inspecting it.
   await expect(window.locator('.ProseMirror:visible .label.ordered')).toHaveCount(2)
 
+  const bulletSvgs = await window
+    .locator('.ProseMirror:visible .list-item .label-wrapper svg')
+    .evaluateAll((svgs) =>
+      svgs.map((svg) => {
+        const rect = svg.getBoundingClientRect()
+        return { width: rect.width, height: rect.height }
+      })
+    )
+  expect(bulletSvgs.length).toBe(2)
+  for (const rect of bulletSvgs) {
+    expect(rect.width).toBeGreaterThan(0)
+    expect(rect.height).toBeGreaterThan(0)
+  }
   const clips = await window
     .locator('.ProseMirror:visible .list-item .label-wrapper svg g[clip-path]')
     .evaluateAll((gs) => gs.map((g) => getComputedStyle(g).clipPath))
-  expect(clips.length).toBeGreaterThan(0)
   for (const clip of clips) {
     expect(clip).toBe('none')
   }
