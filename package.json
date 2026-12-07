@@ -2,7 +2,7 @@
   "name": "markdownmeister",
   "productName": "MarkdownMeister",
   "homepage": "https://yetanotherchris.github.io/markdownmeister/",
-  "version": "1.8.64",
+  "version": "1.9.0",
   "private": true,
   "engines": {
     "node": ">=26 <27",
