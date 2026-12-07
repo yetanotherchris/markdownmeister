@@ -13,9 +13,8 @@
     "outDir": "out/preload",
     "rootDir": "src",
     "types": [],
-    "baseUrl": ".",
     "paths": {
-      "@shared/*": ["src/shared/*"]
+      "@shared/*": ["./src/shared/*"]
     }
   },
   "include": ["src/preload/**/*.ts", "src/shared/**/*.ts"]

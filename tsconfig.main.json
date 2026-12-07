@@ -13,9 +13,8 @@
     "outDir": "out/main",
     "rootDir": "src",
     "types": ["node"],
-    "baseUrl": ".",
     "paths": {
-      "@shared/*": ["src/shared/*"]
+      "@shared/*": ["./src/shared/*"]
     }
   },
   "include": ["src/main/**/*.ts", "src/shared/**/*.ts"]
