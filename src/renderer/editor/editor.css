@@ -123,10 +123,6 @@
   display: none;
 }
 
-.milkdown svg g[clip-path] {
-  clip-path: none;
-}
-
 .editor-host.evicted,
 .editor-host.staged {
   pointer-events: none;
