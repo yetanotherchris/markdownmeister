@@ -80,7 +80,9 @@ async function readVisualCaret(): Promise<{
     const pm = host?.querySelector('.ProseMirror')
     const sel = window.getSelection()
     if (!host || !pm || !sel || sel.anchorNode === null) throw new Error('no visual selection')
-    const blocks = Array.from(pm.children)
+    const blocks = Array.from(pm.children).filter(
+      (el) => !el.classList.contains('prosemirror-virtual-cursor')
+    )
     let block: Node | null = sel.anchorNode
     while (block && block.parentNode !== pm) block = block.parentNode
     const range = document.createRange()

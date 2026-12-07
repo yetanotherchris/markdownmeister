@@ -108,63 +108,27 @@ async function typeInEditor(text: string): Promise<void> {
 }
 
 /**
- * Playwright cannot synthesize native HTML5 drag events in Electron, and
- * react-dnd's HTML5 backend requires the full dragstart → dragenter →
- * dragover → drop sequence with a DataTransfer. Dispatch it synthetically
- * against the rendered rows, retrying until the drop lands (the backend
- * defers hover to a requestAnimationFrame, which can race under load).
+ * Drag one tree row onto another using real pointer events, which drive
+ * react-arborist v5's @dnd-kit/core MouseSensor (5px activation distance).
  */
 async function dragTreeRow(sourceName: string, targetName: string): Promise<void> {
-  await expect(window.getByRole('treeitem').getByText(sourceName)).toBeVisible()
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const landed = await window.evaluate(
-      async ({ sourceName, targetName }) => {
-        const fire = (el: Element, type: string, dt: DataTransfer, x: number, y: number) => {
-          el.dispatchEvent(
-            new DragEvent(type, {
-              bubbles: true,
-              cancelable: true,
-              composed: true,
-              dataTransfer: dt,
-              clientX: x,
-              clientY: y
-            })
-          )
-        }
-        const rows = Array.from(document.querySelectorAll('[role="treeitem"]'))
-        // The role lives on the row wrapper; react-dnd's drag source is the
-        // inner .tree-node div, so fire from there (or the row itself).
-        const source = rows.find((r) => r.textContent?.includes(sourceName))
-        const target = rows.find((r) => r.textContent?.includes(targetName))
-        if (!source || !target)
-          throw new Error(`tree rows not found (${sourceName} -> ${targetName})`)
-        const fireFrom = (el: Element) => el.querySelector('.tree-node') ?? el
+  const sourceRow = window.getByRole('treeitem').filter({ hasText: sourceName }).first()
+  const targetRow = window.getByRole('treeitem').filter({ hasText: targetName }).first()
+  await expect(sourceRow).toBeVisible()
+  await expect(targetRow).toBeVisible()
 
-        const dt = new DataTransfer()
-        fire(fireFrom(source), 'dragstart', dt, 10, 10)
-        const rect = target.getBoundingClientRect()
-        const x = rect.x + rect.width / 2
-        const y = rect.y + rect.height / 2
-        fire(fireFrom(target), 'dragenter', dt, x, y)
-        fire(fireFrom(target), 'dragover', dt, x, y)
-        // react-dnd defers hover to a requestAnimationFrame; let it settle
-        // before the drop so the destination is recorded.
-        await new Promise((resolve) => setTimeout(resolve, 150))
-        fire(fireFrom(target), 'drop', dt, x, y)
-        fire(fireFrom(source), 'dragend', dt, x, y)
-        // A landed drop auto-opens the target folder: the toggle flips to
-        // "Collapse". Use it to detect success instead of a fixed delay.
-        await new Promise((resolve) => setTimeout(resolve, 50))
-        const targetRow = Array.from(document.querySelectorAll('[role="treeitem"]')).find((r) =>
-          r.textContent?.includes(targetName)
-        )
-        return targetRow?.querySelector('[aria-label="Collapse"]') !== null
-      },
-      { sourceName, targetName }
-    )
-    if (landed) return
-    await window.waitForTimeout(300)
+  const sourceHandle = sourceRow.locator('.tree-node')
+  const srcBox = await sourceHandle.boundingBox()
+  const tgtBox = await targetRow.boundingBox()
+  if (!srcBox || !tgtBox) {
+    throw new Error(`tree row bounding box missing (${sourceName} -> ${targetName})`)
   }
+
+  await window.mouse.move(srcBox.x + srcBox.width / 2, srcBox.y + srcBox.height / 2)
+  await window.mouse.down()
+  await window.mouse.move(tgtBox.x + tgtBox.width / 2, tgtBox.y + tgtBox.height / 2, { steps: 10 })
+  await window.waitForTimeout(100)
+  await window.mouse.up()
 }
 
 /**
@@ -172,44 +136,23 @@ async function dragTreeRow(sourceName: string, targetName: string): Promise<void
  * zone, which targets the workspace root.
  */
 async function dragTreeRowToRoot(sourceName: string): Promise<void> {
-  await expect(window.getByRole('treeitem').getByText(sourceName)).toBeVisible()
-  await window.evaluate(
-    async ({ sourceName }) => {
-      const fire = (el: Element, type: string, dt: DataTransfer, x: number, y: number) => {
-        el.dispatchEvent(
-          new DragEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
-            dataTransfer: dt,
-            clientX: x,
-            clientY: y
-          })
-        )
-      }
-      const rows = Array.from(document.querySelectorAll('[role="treeitem"]'))
-      const source = rows.find((r) => r.textContent?.includes(sourceName))
-      // The role lives on the row wrapper; the drag source is the inner
-      // .tree-node div.
-      const dragSource = source?.querySelector('.tree-node') ?? source
-      // The list element is the scrollable div directly under the tree root.
-      const list = document.querySelector('[role="tree"] > div')
-      if (!source || !list) throw new Error(`tree rows not found (${sourceName} -> root)`)
+  const sourceRow = window.getByRole('treeitem').filter({ hasText: sourceName }).first()
+  await expect(sourceRow).toBeVisible()
+  const sourceHandle = sourceRow.locator('.tree-node')
+  const list = window.locator('[role="tree"] > div').first()
+  const srcBox = await sourceHandle.boundingBox()
+  const listBox = await list.boundingBox()
+  if (!srcBox || !listBox) {
+    throw new Error(`tree bounding box missing (${sourceName} -> root)`)
+  }
 
-      const dt = new DataTransfer()
-      fire(dragSource, 'dragstart', dt, 10, 10)
-      const rect = list.getBoundingClientRect()
-      const x = rect.x + rect.width / 2
-      const y = rect.y + rect.height - 4
-      fire(list, 'dragenter', dt, x, y)
-      fire(list, 'dragover', dt, x, y)
-      await new Promise((resolve) => setTimeout(resolve, 150))
-      fire(list, 'drop', dt, x, y)
-      fire(dragSource, 'dragend', dt, x, y)
-    },
-    { sourceName }
-  )
-  await window.waitForTimeout(300)
+  await window.mouse.move(srcBox.x + srcBox.width / 2, srcBox.y + srcBox.height / 2)
+  await window.mouse.down()
+  await window.mouse.move(listBox.x + listBox.width / 2, listBox.y + listBox.height - 8, {
+    steps: 10
+  })
+  await window.waitForTimeout(100)
+  await window.mouse.up()
 }
 
 test('clicking inside the rename input places the caret at the click point', async () => {
