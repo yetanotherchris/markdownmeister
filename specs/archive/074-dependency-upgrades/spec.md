@@ -90,12 +90,18 @@ A maintainer builds the application and documentation site, runs formatting, lin
 - **SC-003**: The full unit test suite passes with zero failures, including all path-containment, atomic-save, dirty-state, markdown round-trip, and packaging regression tests.
 - **SC-004**: Both the desktop application build and the documentation site build complete cleanly without errors.
 - **SC-005**: The full end-to-end test suite passes against the built desktop application with zero regressions.
-- **SC-006**: No security boundary, preload operation surface, path-validation rule, or unsaved-work protection is weakened or bypassed.
+- **SC-006**: No security boundary, fixed named inter-process operations, path-validation rule, or unsaved-work protection is weakened or bypassed.
 - **SC-007**: No obsolete or broken local workaround remains after upgrading dependencies.
+
+## Clarifications
+
+### Session 2026-12-07
+
+- Q: Should the declared supported runtime version range remain fixed, or be raised to the latest current runtime major so runtime type definitions can also upgrade? -> A: Raise the declared supported runtime version range across project configuration, continuous integration workflows, and test containers as an explicit project-level decision, while preserving compatibility with the desktop shell's bundled runtime.
 
 ## Assumptions
 
 - This effort is a maintenance and compatibility upgrade; no new end-user features or visual redesigns are in scope.
-- The declared runtime version range remains unchanged unless an explicit project-level decision is made to raise it.
+- The declared runtime version range was raised by explicit project-level decision (see Clarifications above).
 - The technology stack choices recorded in the project constitution remain fixed; upgrades stay within the existing stack rather than replacing libraries.
 - Platform-specific packaging steps that require another operating system or external signing credentials remain verified through regression tests and CI, with any local platform verification gap reported explicitly.

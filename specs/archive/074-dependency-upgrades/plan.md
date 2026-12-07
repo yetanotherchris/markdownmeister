@@ -57,27 +57,39 @@ specs/074-dependency-upgrades/
 ### Files Modified by Implementation
 
 ```text
-package.json                                    # Upgraded versions, @dnd-kit/core added, lint script updated
+package.json                                    # Upgraded versions, Node 26 engine, @dnd-kit/core added, @codemirror/lang-javascript removed, lint script updated
 package-lock.json                               # Regenerated lockfile
 tsconfig.json                                   # Remove baseUrl, update @shared/* path
 tsconfig.main.json                              # Remove baseUrl, update @shared/* path
 tsconfig.preload.json                           # Remove baseUrl, update @shared/* path
 tsconfig.renderer.json                          # Remove baseUrl, update @shared/* path
-.gitignore                                      # Ignore .vitest/ if Vitest 5 generates it
-scripts/notarize-macos.cjs                      # Verify or update ESM import for @electron/notarize@3.1.2
+.github/workflows/*.yml                         # Bump node-version to 26 across all 6 workflows
+tests/e2e/Dockerfile                            # Bump container Node runtime to node@26.14.0
+scripts/notarize-macos.cjs                      # Verified Node 26 require(esm) with @electron/notarize@3.1.2 (unchanged)
 src/renderer/editor/tightList.ts                # Removed (superseded by Milkdown #2423 and #2560)
-src/renderer/editor/CrepeHost.tsx               # Remove tightListPlugins; fix CodeMirror featureConfigs languages
-src/renderer/editor/markdownSyntaxInputRules.ts # Update strikethrough (#2433) and inline math (#2497) regexes
-src/renderer/explorer/Tree.tsx                  # Spread attrs onto TreeRow div for react-arborist v5 drag listeners
-tests/main/notarize-macos.test.ts               # Update if notarize-macos.cjs import changes
-tests/renderer/markdownSyntaxInputRules.test.ts # Update regex expectations for #2433 and #2497
+src/renderer/editor/CrepeHost.tsx               # Remove tightListPlugins; remove single-language CodeMirror override
+src/renderer/editor/editor.css                  # Remove obsolete .milkdown svg g[clip-path] CSS workaround
+src/renderer/editor/markdownSyntaxInputRules.ts # Update strikethrough (#2433) and inline math regexes
+src/renderer/editor/markdownSyntaxOptions.ts    # Omit strikethrough unsafe tilde-escaping when disabled
+src/renderer/editor/markdownSyntaxRuntime.ts    # Preserve clean baselineDoc across reconfigureAll
+src/renderer/editor/instancePool.ts             # Replace unused forEach with forEachEntry
+src/renderer/explorer/Tree.tsx                  # Spread attrs onto TreeRow div and export TreeRow for unit tests
+tests/renderer/markdownSyntaxInputRules.test.ts # Update regex expectations and verify against live Crepe inputRulesCtx
+tests/renderer/markdownSyntaxOptions.test.ts    # Add regression test for literal ~~ preservation when disabled
+tests/renderer/instancePool.test.ts             # Add unit test for forEachEntry
+tests/renderer/reconfigureSkip.test.ts          # Add unit test for reconfigureAll baseline preservation
+tests/renderer/treeRow.test.tsx                 # Add unit tests for TreeRow attrs spreading and onKeyDown guard
 tests/e2e/tight-list.spec.ts                    # Update list-marker expectations for Milkdown #2560
+tests/e2e/app.spec.ts                           # Verify visible bullet SVGs without relying on removed g[clip-path]
+tests/e2e/tabs.spec.ts                          # Verify visible top-bar SVGs with mount wait on active tab
+tests/e2e/organize.spec.ts                      # Use real Playwright mouse drags for react-arborist v5 @dnd-kit/core
+tests/e2e/source-scroll-wedge.spec.ts           # Filter .prosemirror-virtual-cursor overlay in readVisualCaret
 ```
 
 ## Implementation Sequence
 
 1. **Baseline**: Confirm clean working tree on `spec-074-dependency-upgrades` and record baseline status.
-2. **Dependency manifest and install**: Update `package.json` with all 36 upgraded versions (`typescript` to `^6.0.3`, `@types/node` to `^22.20.7`, remaining 9 majors and 25 minor/patch packages to latest), add `@dnd-kit/core` (`^6.3.1`), remove `--ext .ts,.tsx,.mjs` from the `lint` script, and run `npm install` to regenerate `package-lock.json` cleanly with zero peer-dependency errors.
+2. **Dependency manifest and install**: Update `package.json` with all 36 upgraded versions (`typescript` to `^6.0.3`, `@types/node` to `^26.6.11`, remaining 9 majors and 25 minor/patch packages to latest), bump `engines.node` to `>=26 <27`, add `@dnd-kit/core` (`^6.3.1`), remove unused `@codemirror/lang-javascript`, remove `--ext .ts,.tsx,.mjs` from the `lint` script, and run `npm install` to regenerate `package-lock.json` cleanly with zero peer-dependency errors.
 3. **TypeScript 6 config migration**: Remove `"baseUrl": "."` and update `paths["@shared/*"]` to `["./src/shared/*"]` in `tsconfig.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and `tsconfig.renderer.json`. Run `npm run typecheck` and fix any strict TypeScript 6 diagnostics.
 4. **Milkdown 7.24.0 compatibility**:
    - Remove `src/renderer/editor/tightList.ts` and its import/registration in `src/renderer/editor/CrepeHost.tsx`.
