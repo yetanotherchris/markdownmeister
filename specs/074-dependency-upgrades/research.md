@@ -21,17 +21,18 @@ At the start of this effort, 36 direct dependencies in `package.json` are outdat
 
 **Evidence**: Registry peerDependencies for `typescript-eslint@8.74.0` (`>=4.8.4 <6.1.0`). Local configs `tsconfig.json:14-17`, `tsconfig.main.json:16-19`, `tsconfig.preload.json:16-19`, and `tsconfig.renderer.json:17-20`.
 
-## R2. Node.js engine constraint and `@types/node`
+## R2. Node.js engine target and `@types/node`
 
-**Decision**: Keep `@types/node` on `^22.20.7` (do not upgrade to `26.6.11`).
+**Decision**: Bump the repository Node.js target to Node 26 (`"engines": { "node": ">=26 <27" }`, `node-version: 26` across `.github/workflows/*.yml`, and `node@26.14.0` in `tests/e2e/Dockerfile`) and upgrade `@types/node` to `^26.6.11`.
 
-**Rationale**: `package.json` declares `"engines": { "node": ">=22.22.2 <23" }`. Upgrading `@types/node` to 26.x would expose APIs that do not exist in Node 22 and risk runtime failures on the supported Node version. All other upgraded major packages declare `engines.node` requirements (`>=22.12.0` or `^22.13.0`) that are satisfied by `>=22.22.2 <23`.
+**Rationale**: By explicit project decision, the development, CI, and container toolchain moves to Node 26 (`>=26 <27`), aligning `@types/node` (`^26.6.11`) with the declared Node 26 engine range and leaving `typescript@6.0.3` as the sole deferred major upgrade.
+
+**Runtime caveat**: Electron 45 bundles Node 24 internally for the main process runtime, so `src/main/` code must continue to avoid Node 25/26-only runtime APIs that are absent in Node 24. All upgraded packages satisfy `engines.node >=26 <27`.
 
 **Alternatives rejected**:
-- Upgrade `@types/node` to `26.6.11`: mismatches the declared Node 22 engine range.
-- Raise `engines.node` to Node 26: out of scope for this maintenance upgrade.
+- Stay on Node 22 and `@types/node@^22.20.7`: superseded by the explicit decision to move the repo toolchain to Node 26.
 
-**Evidence**: `package.json:7-10` (`"node": ">=22.22.2 <23"`).
+**Evidence**: `package.json:7-10` (`"node": ">=26 <27"`), `.github/workflows/*.yml`, `tests/e2e/Dockerfile`.
 
 ## R3. ESLint 10 and `@eslint/js` 10
 

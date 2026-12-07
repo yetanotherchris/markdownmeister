@@ -29,7 +29,7 @@
 
 **Purpose**: Upgrade all eligible packages cleanly with zero peer-dependency conflicts.
 
-- [x] T003 [US3] Update `package.json`: upgrade all 25 minor/patch packages to latest, upgrade the 9 compatible major packages (`@electron/notarize@^3.1.2`, `@eslint/js@^10.0.1`, `@vitejs/plugin-react@^6.3.1`, `electron@^45.6.1`, `electron-vite@^6.0.0`, `eslint@^10.16.0`, `react-arborist@^5.2.0`, `vite@^8.4.1`, `vitest@^5.1.2`), upgrade `typescript` to `^6.0.3` (per R1), update `@types/node` to `^22.20.7` (per R2), add `@dnd-kit/core@^6.3.1` to `dependencies` (per R5), and remove `--ext .ts,.tsx,.mjs` from the `lint` script (per R3).
+- [x] T003 [US3] Update `package.json`: upgrade all 25 minor/patch packages to latest, upgrade the 10 compatible major packages (`@electron/notarize@^3.1.2`, `@eslint/js@^10.0.1`, `@types/node@^26.6.11`, `@vitejs/plugin-react@^6.3.1`, `electron@^45.6.1`, `electron-vite@^6.0.0`, `eslint@^10.16.0`, `react-arborist@^5.2.0`, `vite@^8.4.1`, `vitest@^5.1.2`), upgrade `typescript` to `^6.0.3` (per R1), bump `engines.node` to `>=26 <27` (along with `.github/workflows/*.yml` and `tests/e2e/Dockerfile` per R2), add `@dnd-kit/core@^6.3.1` to `dependencies` (per R5), and remove `--ext .ts,.tsx,.mjs` from the `lint` script (per R3).
 - [x] T004 [US3] Run `npm install` to regenerate `package-lock.json` and confirm clean peer-dependency resolution with zero `ERESOLVE` errors. Depends on T003.
 
 ---
@@ -80,6 +80,5 @@
 ## Out of scope (do not implement)
 
 - Upgrading `typescript` to `7.0.2` (blocked by `typescript-eslint@8.74.0` peer dependency `>=4.8.4 <6.1.0`; revisit once `typescript-eslint` supports TS 7).
-- Upgrading `@types/node` to `26.x` or raising `engines.node` beyond `>=22.22.2 <23`.
 - Adding new end-user features or redesigning editor or explorer UI.
 - Weakening, skipping, or deleting existing tests to pass checks.

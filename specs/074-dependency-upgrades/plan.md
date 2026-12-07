@@ -6,11 +6,11 @@
 
 ## Summary
 
-Upgrade all 36 outdated direct dependencies in `package.json` to their latest compatible versions while preserving all existing editor behavior, file tree interaction, markdown round-trip fidelity, security boundaries, build pipelines, and release packaging workflows. Two versions are intentionally bounded by verified compatibility constraints: `typescript` upgrades to `6.0.3` (instead of `7.0.2`, which is blocked by `typescript-eslint@8.74.0`'s `>=4.8.4 <6.1.0` peer dependency), and `@types/node` stays on `22.20.7` (matching `engines.node >=22.22.2 <23`). Required companion updates include adding `@dnd-kit/core` (`^6.3.1`) for `react-arborist@5.2.0`, spreading `attrs` on `TreeRow` in `src/renderer/explorer/Tree.tsx`, removing the obsolete `src/renderer/editor/tightList.ts` workaround for Milkdown 7.24.0, updating `markdownSyntaxInputRules.ts` regexes and `CrepeHost.tsx` CodeMirror language configuration, dropping `--ext` from the ESLint 10 `lint` script, removing deprecated `baseUrl` from `tsconfig*.json`, and verifying ESM compatibility in `scripts/notarize-macos.cjs`.
+Upgrade all 36 outdated direct dependencies in `package.json` to their latest compatible versions while preserving all existing editor behavior, file tree interaction, markdown round-trip fidelity, security boundaries, build pipelines, and release packaging workflows. One version is intentionally bounded by a verified peer-dependency constraint: `typescript` upgrades to `6.0.3` (instead of `7.0.2`, which is blocked by `typescript-eslint@8.74.0`'s `>=4.8.4 <6.1.0` peer dependency). By explicit project decision, the repository Node.js target bumps to Node 26 (`engines.node: ">=26 <27"`, GitHub Actions `node-version: 26`, and `node@26.14.0` in `tests/e2e/Dockerfile`) and `@types/node` upgrades to `^26.6.11` (noting that Electron 45 bundles Node 24 at runtime, so `src/main/` must avoid Node 25/26-only runtime APIs). Required companion updates include adding `@dnd-kit/core` (`^6.3.1`) for `react-arborist@5.2.0`, spreading `attrs` on `TreeRow` in `src/renderer/explorer/Tree.tsx`, removing the obsolete `src/renderer/editor/tightList.ts` workaround and SVG `g[clip-path]` CSS workaround for Milkdown 7.24.0, updating `markdownSyntaxInputRules.ts` regexes, `markdownSyntaxOptions.ts` disabled-strikethrough escaping, `markdownSyntaxRuntime.ts` clean-baseline preservation, and `CrepeHost.tsx` CodeMirror language configuration, dropping `--ext` from the ESLint 10 `lint` script, removing deprecated `baseUrl` from `tsconfig*.json`, and verifying ESM compatibility in `scripts/notarize-macos.cjs`.
 
 ## Technical Context
 
-**Language/Version**: TypeScript 6.0.3 with `strict`, Node.js 22 (`>=22.22.2 <23`), Electron 45.6.1, React 19.3.1.
+**Language/Version**: TypeScript 6.0.3 with `strict`, Node.js 26 (`>=26 <27`), Electron 45.6.1 (bundles Node 24 at runtime), React 19.3.1.
 
 **Primary Dependencies**: Electron 45, React 19, `@milkdown/crepe` and `@milkdown/kit` 7.24.0, `react-arborist` 5.2.0 with `@dnd-kit/core` 6.3.1, `react-resizable-panels` 4.27.1, CodeMirror 6, `electron-vite` 6.0.0, Vite 8.4.1, Vitest 5.1.2, ESLint 10.16.0, `typescript-eslint` 8.74.0, Playwright 1.65.2, `electron-builder` 26.18.0, `@electron/notarize` 3.1.2.
 
@@ -24,7 +24,7 @@ Upgrade all 36 outdated direct dependencies in `package.json` to their latest co
 
 **Performance Goals**: No regression in typing latency, tab switching, or startup/open performance.
 
-**Constraints**: Preserve all five constitution principles. Do not weaken strict TypeScript settings, ESLint rules, path containment, preload isolation, atomic saves, or any test assertion. Keep `engines.node` on `>=22.22.2 <23`.
+**Constraints**: Preserve all five constitution principles. Do not weaken strict TypeScript settings, ESLint rules, path containment, preload isolation, atomic saves, or any test assertion. Keep `engines.node` on `>=26 <27` and avoid Node 25/26-only runtime APIs in `src/main/` (Electron 45 bundles Node 24).
 
 **Scale/Scope**: Repository-wide dependency upgrade touching `package.json`, `package-lock.json`, TypeScript configs, targeted renderer editor/explorer files, macOS notarization script/test, and affected test expectations.
 
@@ -40,7 +40,7 @@ Upgrade all 36 outdated direct dependencies in `package.json` to their latest co
 | IV. Calm, Predictable Editing | PASS | Removing obsolete `tightList.ts`, updating `GATED_RULES` regexes, preserving CodeMirror languages, and spreading `attrs` in `TreeRow` keep editing, syntax toggles, code blocks, and tree drag-and-drop working predictably. |
 | V. Test What Can Corrupt Or Escape | PASS | All existing path-containment, atomic-save, dirty-state, IPC-contract, and markdown round-trip tests run unchanged (except updating `tests/e2e/tight-list.spec.ts` for upstream list-marker preservation and `tests/renderer/markdownSyntaxInputRules.test.ts` for updated upstream regexes). No test is skipped or weakened. |
 | Technology Constraints | PASS | Stack choices remain identical. Strict TypeScript stays enabled across all four project configs. Adding `@dnd-kit/core` is justified as a required peer dependency of `react-arborist@5.2.0` (replacing `react-dnd`). |
-| Development Workflow | PASS | Spec, research, plan, and tasks precede implementation on branch `spec-074-dependency-upgrades`. All compatibility constraints (`typescript@6.0.3`, `@types/node@22.20.7`) are documented in `research.md` and `plan.md`. No principle is violated. |
+| Development Workflow | PASS | Spec, research, plan, and tasks precede implementation on branch `spec-074-dependency-upgrades`. The sole deferred major (`typescript@6.0.3`) and the Node 26 / `@types/node@26.6.11` bump (with Electron 45 Node 24 runtime caveat) are documented in `research.md` and `plan.md`. No principle is violated. |
 
 ## Project Structure
 
