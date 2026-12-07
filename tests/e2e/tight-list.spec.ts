@@ -47,10 +47,10 @@ test('a tight nested bullet list stays tight after an edit + save', async () => 
 
   const disk = await appendToItemAndSave('tight.md', 'Item one', ' appended')
 
-  // The editor normalizes the marker (`-` → `*`) but does not insert blank
-  // lines between the items, the sibling and nested items stay adjacent. The
-  // trailing EOF blank line the editor emits after any edit is trimmed first.
-  expect(disk.trimEnd()).toContain('* Item one appended\n  * Item two\n* Item three')
+  // The editor preserves the `-` marker and does not insert blank lines
+  // between items, so sibling and nested items stay adjacent. The trailing
+  // EOF blank line the editor emits after any edit is trimmed first.
+  expect(disk.trimEnd()).toContain('- Item one appended\n  - Item two\n- Item three')
   expect(disk.trimEnd()).not.toContain('\n\n')
 })
 
@@ -61,7 +61,7 @@ test('a genuinely loose list stays loose after an edit + save', async () => {
   const disk = await appendToItemAndSave('loose.md', 'Item one', ' appended')
 
   // Blank lines the user typed between items are preserved (spread round-trips).
-  expect(disk).toContain('* Item one appended\n\n* Item two')
+  expect(disk).toContain('- Item one appended\n\n- Item two')
 })
 
 test('task list checkboxes survive an edit + save', async () => {
@@ -72,8 +72,8 @@ test('task list checkboxes survive an edit + save', async () => {
 
   // The gfm task extension still emits the checked/unchecked markers, and the
   // nested task stays tight (no blank lines).
-  expect(disk).toContain('* [x] done appended')
-  expect(disk).toContain('* [ ] todo\n  * [ ] subtask')
+  expect(disk).toContain('- [x] done appended')
+  expect(disk).toContain('- [ ] todo\n  - [ ] subtask')
   expect(disk.trimEnd()).not.toContain('\n\n')
 })
 
