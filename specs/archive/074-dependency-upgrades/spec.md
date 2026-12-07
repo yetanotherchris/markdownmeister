@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Draft
+**Status**: Archived
 
 **Input**: Upgrade all outdated third-party packages in the repository to their latest compatible versions while preserving all existing user-visible behavior, security boundaries, markdown round-trip fidelity, build outputs, and release packaging workflows.
 
