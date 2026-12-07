@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import type { Crepe } from '@milkdown/crepe'
+import { Crepe, CrepeFeature } from '@milkdown/crepe'
 import {
   reconfigureEditor,
+  reconfigureAll,
   isReconfigureSuppressed
 } from '../../src/renderer/editor/markdownSyntaxRuntime'
+import { InstancePool } from '../../src/renderer/editor/instancePool'
 import {
   DEFAULT_MARKDOWN_SYNTAX_OPTIONS,
   type MarkdownSyntaxOptions
@@ -73,5 +75,66 @@ describe('reconfigureEditor skip guard (spec 033, contract C1)', () => {
     const editor = throwingEditor()
     reconfigureEditor(editor, { ...DEFAULT_MARKDOWN_SYNTAX_OPTIONS })
     expect(isReconfigureSuppressed()).toBe(false)
+  })
+})
+
+describe('reconfigureAll baseline preservation', () => {
+  async function createMinimalCrepe(
+    markdown: string
+  ): Promise<{ crepe: Crepe; root: HTMLElement }> {
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    const crepe = new Crepe({
+      root,
+      defaultValue: markdown,
+      features: {
+        [CrepeFeature.Toolbar]: false,
+        [CrepeFeature.BlockEdit]: false,
+        [CrepeFeature.TopBar]: false,
+        [CrepeFeature.CodeMirror]: false,
+        [CrepeFeature.ImageBlock]: false,
+        [CrepeFeature.LinkTooltip]: false,
+        [CrepeFeature.Placeholder]: false,
+        [CrepeFeature.Cursor]: false,
+        [CrepeFeature.ListItem]: false,
+        [CrepeFeature.Latex]: false
+      }
+    })
+    await crepe.create()
+    return { crepe, root }
+  }
+
+  it('updates baselineDoc for clean docs and leaves dirty and null-baseline docs unchanged', async () => {
+    const clean = await createMinimalCrepe('Hello ~~clean~~ world')
+    const dirty = await createMinimalCrepe('Hello ~~dirty~~ world')
+    const nullBaseline = await createMinimalCrepe('Hello ~~saved~~ world')
+
+    try {
+      const pool = new InstancePool()
+      pool.register('clean', clean.crepe)
+      pool.register('dirty', dirty.crepe)
+      pool.register('null-baseline', nullBaseline.crepe)
+
+      const cleanDocBefore = pool.getLiveDoc('clean')
+      const staleDirtyBaseline = { stale: true }
+      pool.setBaselineDoc('clean', cleanDocBefore)
+      pool.setBaselineDoc('dirty', staleDirtyBaseline)
+      // null-baseline stays at initial null (same as after clearBaselineDoc).
+
+      reconfigureAll(pool, { ...DEFAULT_MARKDOWN_SYNTAX_OPTIONS, strikethrough: false })
+
+      const cleanDocAfter = pool.getLiveDoc('clean')
+      expect(cleanDocAfter).not.toBe(cleanDocBefore)
+      expect(pool.getBaselineDoc('clean')).toBe(cleanDocAfter)
+      expect(pool.getBaselineDoc('dirty')).toBe(staleDirtyBaseline)
+      expect(pool.getBaselineDoc('null-baseline')).toBeNull()
+    } finally {
+      await clean.crepe.destroy()
+      await dirty.crepe.destroy()
+      await nullBaseline.crepe.destroy()
+      clean.root.remove()
+      dirty.root.remove()
+      nullBaseline.root.remove()
+    }
   })
 })

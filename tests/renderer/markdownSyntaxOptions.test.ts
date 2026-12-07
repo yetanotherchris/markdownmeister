@@ -171,8 +171,7 @@ describe('markdownSyntaxRemark (spec 030 options→extension matrix)', () => {
         .use(remarkParse)
         .use(remarkStringify)
         .use(markdownSyntaxRemark({ ...ALL_ON, strikethrough: false }))
-      const tree = processor.runSync(processor.parse('Hello ~~struck~~ world'))
-      expect(processor.stringify(tree as Parameters<typeof processor.stringify>[0]).trim()).toBe(
+      expect(String(processor.processSync('Hello ~~struck~~ world')).trim()).toBe(
         'Hello ~~struck~~ world'
       )
     })
