@@ -253,7 +253,7 @@ interface TreeRowProps extends RowRendererProps<TreeNode> {
  * Row would be a new component type per render, remounting all rows' DOM and
  * dropping the inline-rename caret).
  */
-function TreeRow({
+export function TreeRow({
   node,
   attrs,
   innerRef,

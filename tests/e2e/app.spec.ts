@@ -93,7 +93,7 @@ test('editor shows the persistent menu bar instead of the floating toolbar', asy
   await expect(window.locator('.milkdown-toolbar')).toHaveCount(0)
 })
 
-test('bullet and ordered list markers both render (clip-path neutralised)', async () => {
+test('bullet and ordered list markers both render visibly across tabs', async () => {
   // A second hidden editor must not clip list markers in the active editor.
   fs.writeFileSync(
     path.join(testFolder, 'list.md'),

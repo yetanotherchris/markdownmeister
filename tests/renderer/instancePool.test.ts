@@ -76,4 +76,18 @@ describe('InstancePool baseline-doc identity (spec 033, contract C2)', () => {
     pool.register('doc-1', broken)
     expect(pool.getLiveDoc('doc-1')).toBeUndefined()
   })
+
+  it('forEachEntry visits every registered (documentId, editor) pair', () => {
+    const pool = new InstancePool()
+    const e1 = stubEditor({ id: 1 })
+    const e2 = stubEditor({ id: 2 })
+    pool.register('doc-1', e1)
+    pool.register('doc-2', e2)
+    const visited: Array<[string, Crepe]> = []
+    pool.forEachEntry((id, editor) => visited.push([id, editor]))
+    expect(visited).toEqual([
+      ['doc-1', e1],
+      ['doc-2', e2]
+    ])
+  })
 })

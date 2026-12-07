@@ -39,7 +39,7 @@
 **Purpose**: Reconcile breaking config and script changes from TypeScript 6, ESLint 10, Vite 8, Vitest 5, and `@electron/notarize` 3.
 
 - [x] T005 [P] [US3] Remove deprecated `"baseUrl": "."` and rewrite `paths["@shared/*"]` to `["./src/shared/*"]` in `tsconfig.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and `tsconfig.renderer.json`. Depends on T004.
-- [x] T006 [P] [US3] Verify `scripts/notarize-macos.cjs` with `@electron/notarize@3.1.2` (ESM-only): if Node 22 `require(esm)` fails or breaks Vitest mocking, switch to `await import('@electron/notarize')` and update `tests/main/notarize-macos.test.ts` accordingly. Confirm `node --check scripts/notarize-macos.cjs` and `npm run test -- tests/main/notarize-macos.test.ts` pass. Depends on T004.
+- [x] T006 [P] [US3] Verify `scripts/notarize-macos.cjs` with `@electron/notarize@3.1.2` (ESM-only): confirm Node 26 `require(esm)` loads `@electron/notarize`, `node --check scripts/notarize-macos.cjs` succeeds, and `npm run test -- tests/main/notarize-macos.test.ts` passes. Depends on T004.
 - [x] T007 [P] [US3] Check `electron.vite.config.ts` and `docs/site/vite.config.ts` under Vite 8 and `electron-vite` 6; switch `build.rollupOptions` to `build.rolldownOptions` only if required by errors or deprecations. Add `.vitest/` to `.gitignore` if Vitest 5 writes report artifacts there. Depends on T004.
 
 ---
@@ -74,6 +74,11 @@
 - [x] T017 [US3] When Docker is available locally, build the Linux e2e image (`docker build -f tests/e2e/Dockerfile -t markdownmeister-e2e .`) and run the full suite in two shards (`-- --shard=1/2` then `-- --shard=2/2`); if Docker is unavailable, record the exact verification gap. Depends on T016. *(Verified on Node 26.14.0: 455 passed, 4 platform-skipped, 0 failed.)*
 - [x] T018 [US2] Review `git diff --stat src/preload/index.ts src/main/fs/paths.ts src/main/fs/write.ts` to confirm process isolation, path containment, and atomic saves remain untouched. Record any platform verification gaps (such as macOS notarization execution on Windows). Depends on T016.
 - [x] T019 [US3] Move `specs/074-dependency-upgrades` to `specs/archive/074-dependency-upgrades` with `git mv`, set `**Status**: Archived` in `specs/archive/074-dependency-upgrades/spec.md`, and update task checkboxes in `tasks.md` as part of the implementation PR. Depends on T017 and T018.
+- [x] T020 [US1] Omit `gfmStrikethroughToMarkdown().unsafe` when strikethrough is disabled in `src/renderer/editor/markdownSyntaxOptions.ts` and preserve clean `baselineDoc` across `reconfigureAll` in `src/renderer/editor/instancePool.ts` (replacing unused `forEach` with `forEachEntry`) and `src/renderer/editor/markdownSyntaxRuntime.ts`, with unit tests in `tests/renderer/markdownSyntaxOptions.test.ts`, `tests/renderer/instancePool.test.ts`, and `tests/renderer/reconfigureSkip.test.ts`.
+- [x] T021 [US1] Remove obsolete `.milkdown svg g[clip-path]` CSS rule from `src/renderer/editor/editor.css` and update `tests/e2e/app.spec.ts`, `tests/e2e/tabs.spec.ts` (including active-tab mount wait), and `tests/e2e/source-scroll-wedge.spec.ts` (`.prosemirror-virtual-cursor` filter) for Milkdown 7.24.
+- [x] T022 [US2] Update `tests/e2e/organize.spec.ts` drag helpers to real Playwright mouse events for `react-arborist@5.2.0` `@dnd-kit/core` `MouseSensor` and add `TreeRow` `attrs`/`onKeyDown` unit tests in `tests/renderer/treeRow.test.tsx`.
+- [x] T023 [US1] Fix inline math regex in `src/renderer/editor/markdownSyntaxInputRules.ts` to match installed `@milkdown/crepe@7.24.0` (without `\uFFFC`) and verify all five `GATED_RULES` regexes against live Crepe `inputRulesCtx` in `tests/renderer/markdownSyntaxInputRules.test.ts`.
+- [x] T024 [US3] Remove unused direct dependency `@codemirror/lang-javascript` from `package.json`, regenerate `package-lock.json`, and reconcile `spec.md`, `research.md`, `plan.md`, and `tasks.md` with all discovered fixes.
 
 ---
 

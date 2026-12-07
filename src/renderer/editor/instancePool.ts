@@ -94,10 +94,6 @@ export class InstancePool {
     return entry.editor.getMarkdown()
   }
 
-  forEach(fn: (editor: Crepe) => void): void {
-    this.instances.forEach((entry) => fn(entry.editor))
-  }
-
   forEachEntry(fn: (documentId: string, editor: Crepe) => void): void {
     this.instances.forEach((entry, id) => fn(id, entry.editor))
   }

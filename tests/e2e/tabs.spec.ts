@@ -382,12 +382,14 @@ test('reopening an evicted document from the tree brings its editor back', async
   await expect(window.getByRole('tab', { name: /f01\.md/ }).locator('.tab-dirty')).toBeVisible()
 })
 
-// The active tab's clip-path groups have no clipping rule so its icons paint.
-test('top-bar clip-path groups are neutralised so icons paint on any tab', async () => {
+// The active tab's top-bar SVG icons render with non-zero dimensions and no active clip-path.
+test('top-bar icons render visibly on any active tab', async () => {
   await openFolderAndFile('alpha.md')
   await openSecondFile('beta.md')
+  await expect(window.locator('.document-title')).toContainText('beta.md')
 
   const svgs = window.locator('.editor-host:visible .milkdown-top-bar svg')
+  await expect.poll(() => svgs.count()).toBeGreaterThanOrEqual(15)
   const rects = await svgs.evaluateAll((els) =>
     els.map((el) => {
       const rect = el.getBoundingClientRect()
