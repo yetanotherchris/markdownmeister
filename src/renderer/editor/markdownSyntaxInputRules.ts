@@ -31,7 +31,7 @@ const GATED_RULES: ReadonlyArray<{ source: string; option: keyof MarkdownSyntaxO
   { source: /(?<![\w:/])(~{1,2})(.+?)\1(?!\w|\/)$/.source, option: 'strikethrough' },
   { source: /^\|(?<col>\d+)[xX](?<row>\d+)\|\s$/.source, option: 'tables' },
   { source: /^\[(?<checked>\s|x)\]\s$/.source, option: 'taskLists' },
-  { source: /\$([^\s$\uFFFC](?:[^$\uFFFC]*[^\s$\uFFFC])?)\$$/.source, option: 'math' },
+  { source: /\$([^\s$](?:[^$]*[^\s$])?)\$$/.source, option: 'math' },
   { source: /^\$\$[\s\n]$/.source, option: 'math' }
 ]
 
