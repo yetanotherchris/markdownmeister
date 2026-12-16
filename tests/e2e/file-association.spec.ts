@@ -121,6 +121,27 @@ test('US1/FR-008 an OS open while running is received by the primary instance', 
   await expect(window.getByRole('tab')).toHaveCount(1)
 })
 
+test('spec 075: an OS file open while a clean tab is active opens in a new tab', async () => {
+  fs.writeFileSync(path.join(testFolder, 'beta.md'), '# Beta\n\nSecond document.')
+  ;({ app, window } = await launchApp(configDir, testFolder, userDataDir, {
+    MM_SINGLE_INSTANCE: '1'
+  }))
+  await openFolder(window)
+  await window.getByRole('treeitem').getByText('alpha.md').click()
+  await expect(window.getByRole('tab', { name: 'alpha.md' })).toBeVisible()
+  await expect(window.getByRole('tab')).toHaveCount(1)
+
+  await launchSecondary(path.join(testFolder, 'beta.md'))
+
+  await expect(window.getByRole('tab', { name: 'beta.md' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+    { timeout: 15000 }
+  )
+  await expect(window.getByRole('tab', { name: 'alpha.md' })).toBeVisible()
+  await expect(window.getByRole('tab')).toHaveCount(2)
+})
+
 test('US1/FR-007 an already-open file OS-open activates its existing tab (no duplicate)', async () => {
   fs.writeFileSync(path.join(testFolder, 'beta.md'), '# Beta')
   ;({ app, window } = await launchApp(configDir, testFolder, userDataDir, {

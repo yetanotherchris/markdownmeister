@@ -173,7 +173,10 @@ export type DocumentsAction =
   | { type: 'RELOAD'; payload: { id: string; content: string } }
   | { type: 'UPDATE_PATH'; payload: { id: string; path: string } }
   | { type: 'REROUTE_PATHS'; payload: { fromPath: string; toPath: string } }
-  | { type: 'EXTERNAL_CHANGE'; payload: { path: string; kind: 'changed' | 'removed' } }
+  | {
+      type: 'EXTERNAL_CHANGE'
+      payload: { path: string | null; canonicalPath?: string; kind: 'changed' | 'removed' }
+    }
   | { type: 'SET_VIEW'; payload: { id: string; view: 'formatted' | 'source' } }
   | { type: 'REFRESH_FROM_SOURCE'; payload: { id: string; content: string } }
   | {
@@ -570,13 +573,13 @@ export function handleReroutePaths(
 
 export function handleExternalChange(
   state: EditingSession,
-  payload: { path: string; kind: 'changed' | 'removed' }
+  payload: { path: string | null; canonicalPath?: string; kind: 'changed' | 'removed' }
 ): EditingSession {
-  const { path, kind } = payload
+  const { kind } = payload
   return {
     ...state,
     documents: state.documents.map((d) =>
-      d.path === path
+      sameFile(d, payload)
         ? {
             ...d,
             externalState: kind === 'removed' ? 'deletedOnDisk' : 'changedOnDisk'

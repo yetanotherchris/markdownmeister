@@ -1,3 +1,4 @@
+import * as fs from 'fs'
 import { watch as chokidarWatch, FSWatcher } from 'chokidar'
 import { isMarkdown } from './read'
 import type { WatchEvent, DocumentChangeEvent } from '../../shared/ipc-contract'
@@ -59,7 +60,13 @@ export class WorkspaceWatcher {
           }
 
           const kind =
-            eventType === 'add' ? 'added' : eventType === 'unlink' ? 'removed' : 'changed'
+            eventType === 'add'
+              ? 'added'
+              : eventType === 'unlink'
+                ? !isDir && fs.existsSync(filePath)
+                  ? 'changed'
+                  : 'removed'
+                : 'changed'
 
           const cbRef = this.callback
           if (cbRef) {

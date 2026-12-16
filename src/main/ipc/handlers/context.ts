@@ -3,6 +3,7 @@ import * as fs from 'fs'
 import { resolveWithinRoot } from '../../fs/paths'
 import { readFile } from '../../fs/read'
 import { canonicalPath } from '../../fs/identity'
+import { OpenedFileWatcher } from '../../fs/openedFileWatch'
 import {
   loadRecentItems,
   saveRecentItems,
@@ -38,7 +39,8 @@ export const ctx = {
   approvedRendererUrl: null as string | null,
   pendingFolderOpen: null as PendingFolderOpen | null,
   /** Real paths main opened, or the user chose in the save dialog. Process lifetime. */
-  openedPaths: new Set<string>()
+  openedPaths: new Set<string>(),
+  openedFileWatcher: new OpenedFileWatcher()
 }
 
 export function ok<T>(value: T): Result<T> {
@@ -215,6 +217,7 @@ export function openFileFromPath(filePath: string): OpenedFile {
       // the one to allowlist. Resolving again would add a second realpath call.
       const canonical = opened.canonicalPath ?? canonicalPath(filePath)
       ctx.openedPaths.add(canonical)
+      ctx.openedFileWatcher.watch(canonical)
       return { ...opened, canonicalPath: canonical }
     }
   }
@@ -231,6 +234,7 @@ export function openFileFromPath(filePath: string): OpenedFile {
   }
 
   ctx.openedPaths.add(canonical)
+  ctx.openedFileWatcher.watch(canonical)
   return {
     path: null,
     name: path.basename(filePath),

@@ -80,6 +80,27 @@ export function registerFileHandlers(window: Electron.BrowserWindow, _ctx: typeo
     }
   })
 
+  ipcMain.handle('file:readOpened', (event, args: unknown): Result<OpenedFile> => {
+    if (!isAuthorizedRenderer(event, window)) return err('IO', 'Unauthorized renderer')
+    try {
+      validateShape(args, ['canonicalPath'])
+      ensureString((args as { canonicalPath: unknown }).canonicalPath, 'canonicalPath')
+
+      const requested = (args as { canonicalPath: string }).canonicalPath
+      const real = canonicalPath(requested)
+      if (!ctx.openedPaths.has(real)) {
+        throw Object.assign(new Error('Path is not an opened file'), {
+          code: 'OUTSIDE_WORKSPACE' as const
+        })
+      }
+
+      return ok(openFileFromPath(real))
+    } catch (e: unknown) {
+      const appErr = toAppError(e)
+      return err(appErr.code, sanitizeError(e, ctx.workspaceRoot))
+    }
+  })
+
   ipcMain.handle('file:write', (event, args: unknown): Result<WriteReceipt> => {
     if (!isAuthorizedRenderer(event, window)) return err('IO', 'Unauthorized renderer')
     try {
@@ -91,6 +112,7 @@ export function registerFileHandlers(window: Electron.BrowserWindow, _ctx: typeo
 
       const resolved = resolveWithinRoot(ctx.workspaceRoot, (args as { path: string }).path)
       ctx.workspaceState?.suppressWatch(resolved.resolved)
+      ctx.openedFileWatcher.suppress(resolved.resolved)
 
       const receipt = writeFile(
         ctx.workspaceRoot,
@@ -121,6 +143,7 @@ export function registerFileHandlers(window: Electron.BrowserWindow, _ctx: typeo
       if (ctx.workspaceRoot && resolveAbsolutePath(ctx.workspaceRoot, real)) {
         ctx.workspaceState?.suppressWatch(real)
       }
+      ctx.openedFileWatcher.suppress(real)
 
       const receipt = writeOpenedFile(real, (args as WriteOpenedRequest).content)
       return ok(receipt)
@@ -149,9 +172,15 @@ export function registerFileHandlers(window: Electron.BrowserWindow, _ctx: typeo
           return ok(null)
         }
 
+        ctx.openedFileWatcher.suppress(result.filePath)
         atomicWrite(result.filePath, content)
         const real = canonicalPath(result.filePath)
+        ctx.openedFileWatcher.suppress(real)
+        if (ctx.workspaceRoot && resolveAbsolutePath(ctx.workspaceRoot, real)) {
+          ctx.workspaceState?.suppressWatch(real)
+        }
         ctx.openedPaths.add(real)
+        ctx.openedFileWatcher.watch(real)
         const stat = fs.statSync(real)
 
         let relPath: string | null = null
@@ -222,6 +251,8 @@ export function registerFileHandlers(window: Electron.BrowserWindow, _ctx: typeo
         ctx.workspaceState?.suppressWatch(fromResolved.resolved)
         ctx.workspaceState?.suppressWatch(toResolved.resolved)
         ctx.workspaceState?.suppressWatch(path.resolve(ctx.workspaceRoot!, toPath))
+        ctx.openedFileWatcher.suppress(fromResolved.resolved)
+        ctx.openedFileWatcher.suppress(toResolved.resolved)
         return moveEntry(ctx.workspaceRoot!, fromPath, toPath)
       })
     } catch (e: unknown) {
@@ -244,6 +275,7 @@ export function registerFileHandlers(window: Electron.BrowserWindow, _ctx: typeo
       if (!ctx.workspaceRoot) return err('NO_WORKSPACE', 'No workspace is open')
       const resolved = resolveWithinRoot(ctx.workspaceRoot, p)
       ctx.workspaceState?.suppressWatch(resolved.resolved)
+      ctx.openedFileWatcher.suppress(resolved.resolved)
       const receipt = await trashEntry(ctx.workspaceRoot, p, permanent)
       return ok(receipt)
     } catch (e: unknown) {

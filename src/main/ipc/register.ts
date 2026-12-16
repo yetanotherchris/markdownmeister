@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain } from 'electron'
-import { ctx } from './handlers/context'
+import { ctx, resolveAbsolutePath } from './handlers/context'
 import { registerAppHandlers } from './handlers/app'
 import { registerFileHandlers } from './handlers/files'
 import { registerWorkspaceHandlers } from './handlers/workspace'
@@ -20,6 +20,7 @@ export function registerIpcHandlers(window: BrowserWindow, approvedRendererUrl: 
     'quit:respond',
     'file:openDialog',
     'file:read',
+    'file:readOpened',
     'file:write',
     'file:writeOpened',
     'file:saveDialog',
@@ -50,6 +51,15 @@ export function registerIpcHandlers(window: BrowserWindow, approvedRendererUrl: 
   ctx.allowClose = false
   ctx.quitRequestPending = false
   ctx.approvedRendererUrl = approvedRendererUrl
+  ctx.openedFileWatcher.start(
+    (e) => {
+      if (!window.isDestroyed()) {
+        window.webContents.send('document:externallyChanged', e)
+      }
+    },
+    (canonical) =>
+      ctx.workspaceRoot !== null && resolveAbsolutePath(ctx.workspaceRoot, canonical) !== null
+  )
   // app first, it owns the window-close handler and the allowClose flag.
   registerAppHandlers(window, ctx)
   registerFileHandlers(window, ctx)

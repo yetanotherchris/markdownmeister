@@ -81,3 +81,25 @@ describe('openFile — spec 006 canonicalPath', () => {
     expect(doc.canonicalPath).toBeUndefined()
   })
 })
+
+describe('EXTERNAL_CHANGE — standalone file matching by canonicalPath', () => {
+  it('marks a standalone document changedOnDisk when matched by canonicalPath', () => {
+    const s1 = openExisting(createSession(), osFile('C:\\notes\\a.md'))
+    const s2 = documentsReducer(s1, {
+      type: 'EXTERNAL_CHANGE',
+      payload: { path: null, canonicalPath: 'C:\\notes\\a.md', kind: 'changed' }
+    })
+
+    expect(s2.documents[0].externalState).toBe('changedOnDisk')
+  })
+
+  it('does not mark an unrelated standalone document', () => {
+    const s1 = openExisting(createSession(), osFile('C:\\notes\\a.md'))
+    const s2 = documentsReducer(s1, {
+      type: 'EXTERNAL_CHANGE',
+      payload: { path: null, canonicalPath: 'C:\\notes\\b.md', kind: 'changed' }
+    })
+
+    expect(s2.documents[0].externalState).toBe('clean')
+  })
+})

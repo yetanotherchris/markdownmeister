@@ -68,6 +68,8 @@ const api: DesktopApi = {
     invokeResult<SearchContentResult[]>('workspace:searchContents', { term }),
   openFileDialog: () => invokeResult<OpenedFile | null>('file:openDialog'),
   readFile: (relativePath: string) => invokeResult<OpenedFile>('file:read', { path: relativePath }),
+  readOpenedFile: (canonicalPath: string) =>
+    invokeResult<OpenedFile>('file:readOpened', { canonicalPath }),
   openRecentFile: (path: string) => invokeResult<OpenedFile>('recent:openFile', { path }),
   writeFile: (relativePath: string, content: string) =>
     invokeResult<WriteReceipt>('file:write', { path: relativePath, content }),

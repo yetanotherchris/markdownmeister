@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import * as path from 'path'
 import { registerIpcHandlers } from './ipc/register'
+import { ctx } from './ipc/handlers/context'
 import { createApplicationMenu } from './menu'
 import { registerShortcuts } from './shortcuts'
 import { loadSettings, flushSettings, adoptRepairedEditorTheme } from './settings'
@@ -100,6 +101,7 @@ function createWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null
     clearOsOpenWindow()
+    ctx.openedFileWatcher.stop()
   })
   setOsOpenWindow(mainWindow)
 }

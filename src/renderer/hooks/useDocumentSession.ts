@@ -288,9 +288,12 @@ export function useDocumentSession(opts: {
 
   const reloadDocument = useCallback(
     async (doc: DocumentState, force = false) => {
-      if (!doc.path) return
-      const result = await window.api.readFile(doc.path)
-      if (!result.ok) return
+      const result = doc.path
+        ? await window.api.readFile(doc.path)
+        : doc.canonicalPath
+          ? await window.api.readOpenedFile(doc.canonicalPath)
+          : null
+      if (!result || !result.ok) return
       if (!force) {
         const fresh = sessionRef.current.documents.find((d) => d.id === doc.id)
         if (!fresh || fresh.dirty || isDirtyLive(fresh)) return
