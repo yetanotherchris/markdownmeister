@@ -68,7 +68,7 @@ A writer already has a clean document open in the application. From the operatin
 - **FR-003**: When an externally modified file backs a document with unsaved edits, the system MUST prompt the user to keep their version or reload from disk, and MUST NOT discard either version without a choice.
 - **FR-004**: When an open file is deleted externally, the system MUST inform the user and keep the document content available to save elsewhere.
 - **FR-005**: The system MUST NOT treat its own saves (including Save and Save As of standalone or out-of-workspace files) as external changes.
-- **FR-006**: When another program replaces an open file atomically (such that the file still exists on disk immediately after an unlink event), the system MUST treat the event as a modification rather than a removal.
+- **FR-006**: When another program replaces an open file atomically (such that the file still exists on disk immediately after a temporary removal during replacement), the system MUST treat the event as a modification rather than a removal.
 - **FR-007**: Reloading an opened file outside the workspace MUST validate the resolved real path against the set of files opened by the application or chosen by the user, and MUST refuse any other path without disclosing unrelated filesystem locations.
 - **FR-008**: Opening a file through an operating-system open action MUST open it in a new tab when that file is not already open, regardless of whether the active tab is clean or dirty.
 - **FR-009**: Opening a file through an operating-system open action when that file is already open MUST activate its existing tab without creating a duplicate.

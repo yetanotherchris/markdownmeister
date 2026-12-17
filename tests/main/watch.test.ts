@@ -139,4 +139,34 @@ describe('WorkspaceWatcher', () => {
       cleanupTempDir(root)
     }
   })
+
+  it('treats atomic replacement (temp file renamed over target) as changed, not removed', async () => {
+    const root = createTempDir()
+    const target = path.join(root, 'atomic.md')
+    const tmp = path.join(root, 'atomic.md.tmp')
+    fs.writeFileSync(target, '# Original')
+    const watcher = new WorkspaceWatcher()
+    const docEvents: { path: string | null; canonicalPath?: string; kind: string }[] = []
+
+    try {
+      watcher.start(root, {
+        onWorkspaceChanged: () => {},
+        onDocumentChanged: (e) => {
+          docEvents.push(e)
+        }
+      })
+
+      await delay(300)
+      fs.writeFileSync(tmp, '# Replaced')
+      fs.renameSync(tmp, target)
+      await delay(500)
+
+      expect(docEvents.some((e) => e.path === 'atomic.md' && e.kind === 'changed')).toBe(true)
+      expect(docEvents.some((e) => e.path === 'atomic.md' && e.kind === 'removed')).toBe(false)
+      expect(docEvents.find((e) => e.path === 'atomic.md')?.canonicalPath).toBeTruthy()
+    } finally {
+      watcher.stop()
+      cleanupTempDir(root)
+    }
+  })
 })

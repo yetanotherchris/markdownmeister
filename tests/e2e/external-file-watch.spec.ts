@@ -9,7 +9,8 @@ import {
   messageBoxCallCount,
   lastMessageBoxOptions,
   typeInEditor,
-  openHamburger
+  openHamburger,
+  openFolder
 } from './launch'
 
 let app: ElectronApplication
@@ -90,7 +91,51 @@ test('dirty standalone file keeps local edits when user chooses Keep My Version'
   await expect(window.locator('.document-title .footer-dirty')).toBeVisible()
 })
 
-test('saving a standalone file inside the app does not trigger an external-change prompt', async () => {
+test('standalone file deleted externally prompts the user and preserves content', async () => {
+  const filePath = path.join(testFolder, 'standalone.md')
+  ;({ app, window } = await launchApp(configDir, undefined, undefined, undefined, [filePath]))
+
+  await expect(window.locator('.ProseMirror:visible')).toContainText('Initial content.')
+  await stubMessageBox(app, 'OK')
+  await window.waitForTimeout(300)
+  fs.rmSync(filePath)
+
+  await expect
+    .poll(async () => messageBoxCallCount(app), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(1)
+  const last = await lastMessageBoxOptions(app)
+  expect(last.message).toContain('standalone.md')
+  await expect(window.locator('.ProseMirror:visible')).toContainText('Initial content.')
+})
+
+test('out-of-workspace file reloads when modified externally while another folder is open', async () => {
+  const workspaceFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-extwatch-ws-'))
+  fs.writeFileSync(path.join(workspaceFolder, 'inside.md'), '# Inside')
+  const filePath = path.join(testFolder, 'standalone.md')
+  try {
+    ;({ app, window } = await launchApp(configDir, workspaceFolder, undefined, undefined, [
+      filePath
+    ]))
+    await expect(window.locator('.ProseMirror:visible')).toContainText('Initial content.')
+    await openFolder(window)
+    await expect(window.getByTestId('footer-workspace')).toContainText(
+      path.basename(workspaceFolder)
+    )
+
+    await window.waitForTimeout(300)
+    fs.writeFileSync(filePath, '# Standalone\n\nUpdated while workspace open.')
+
+    await expect(window.locator('.ProseMirror:visible')).toContainText(
+      'Updated while workspace open.',
+      { timeout: 10_000 }
+    )
+    expect(await messageBoxCallCount(app)).toBe(0)
+  } finally {
+    fs.rmSync(workspaceFolder, { recursive: true, force: true })
+  }
+})
+
+test('saving a standalone file inside the app does not trigger an external-change prompt or reload', async () => {
   const filePath = path.join(testFolder, 'standalone.md')
   ;({ app, window } = await launchApp(configDir, undefined, undefined, undefined, [filePath]))
 
@@ -102,7 +147,11 @@ test('saving a standalone file inside the app does not trigger an external-chang
   await window.getByRole('menuitem', { name: 'Save', exact: true }).click()
   await expect(window.locator('.document-title .footer-dirty')).toBeHidden()
 
+  // Type immediately so an unsuppressed self-write would pop an external-changed prompt
+  // instead of silently auto-reloading a clean tab.
+  await typeInEditor(window, ' follow-up')
   await window.waitForTimeout(600)
   expect(await messageBoxCallCount(app)).toBe(0)
+  await expect(window.locator('.ProseMirror:visible')).toContainText('follow-up')
   expect(fs.readFileSync(filePath, 'utf-8')).toContain('saved locally')
 })

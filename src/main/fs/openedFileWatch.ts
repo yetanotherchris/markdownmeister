@@ -2,10 +2,27 @@ import * as fs from 'fs'
 import { watch as chokidarWatch, FSWatcher } from 'chokidar'
 import type { DocumentChangeEvent } from '../../shared/ipc-contract'
 
+const DEBOUNCE_MS = 100
+const SUPPRESS_WINDOW_MS = 2000
+
 function normalizeWatchKey(filePath: string): string {
   return process.platform === 'win32' ? filePath.toLowerCase() : filePath
 }
 
+function isRegularFileOnDisk(filePath: string): boolean {
+  try {
+    const stat = fs.lstatSync(filePath)
+    return !stat.isSymbolicLink() && stat.isFile()
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Watches opened files outside the active workspace for external changes.
+ * Watched paths live for the window lifetime (matching `ctx.openedPaths`) and
+ * are released in `stop()` when the window closes.
+ */
 export class OpenedFileWatcher {
   private watcher: FSWatcher | null = null
   private watchedPaths = new Map<string, string>()
@@ -43,13 +60,16 @@ export class OpenedFileWatcher {
       this.watcher.on('add', (p: string) => this.emit('add', p))
       this.watcher.on('change', (p: string) => this.emit('change', p))
       this.watcher.on('unlink', (p: string) => this.emit('unlink', p))
+      this.watcher.on('error', () => {
+        // Ignore transient OS watcher errors (for example ENOENT/EPERM on deleted targets).
+      })
     } else {
       this.watcher.add(canonicalPath)
     }
   }
 
   suppress(filePath: string): void {
-    this.suppressedPaths.set(filePath, Date.now())
+    this.suppressedPaths.set(normalizeWatchKey(filePath), Date.now())
   }
 
   stop(): void {
@@ -58,7 +78,7 @@ export class OpenedFileWatcher {
     }
     this.debounced.clear()
     if (this.watcher) {
-      this.watcher.close()
+      void this.watcher.close()
       this.watcher = null
     }
     this.watchedPaths.clear()
@@ -93,23 +113,27 @@ export class OpenedFileWatcher {
         }
 
         const kind: 'changed' | 'removed' =
-          eventType === 'unlink' && !fs.existsSync(tracked) ? 'removed' : 'changed'
+          eventType === 'unlink' && !isRegularFileOnDisk(tracked) ? 'removed' : 'changed'
 
         this.onChange?.({ path: null, canonicalPath: tracked, kind })
-      }, 100)
+      }, DEBOUNCE_MS)
     )
   }
 
   private isSuppressed(filePath: string): boolean {
     const now = Date.now()
     const key = normalizeWatchKey(filePath)
-    for (const [suppressedRaw, timestamp] of this.suppressedPaths.entries()) {
-      if (now - timestamp > 2000) {
-        this.suppressedPaths.delete(suppressedRaw)
+    for (const [suppressed, timestamp] of this.suppressedPaths.entries()) {
+      if (now - timestamp > SUPPRESS_WINDOW_MS) {
+        this.suppressedPaths.delete(suppressed)
         continue
       }
-      if (key === normalizeWatchKey(suppressedRaw)) {
-        this.suppressedPaths.set(suppressedRaw, now)
+      if (
+        key === suppressed ||
+        key.startsWith(suppressed + '/') ||
+        key.startsWith(suppressed + '\\')
+      ) {
+        this.suppressedPaths.set(suppressed, now)
         return true
       }
     }

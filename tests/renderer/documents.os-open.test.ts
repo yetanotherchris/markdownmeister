@@ -93,6 +93,16 @@ describe('EXTERNAL_CHANGE — standalone file matching by canonicalPath', () => 
     expect(s2.documents[0].externalState).toBe('changedOnDisk')
   })
 
+  it('marks a standalone document deletedOnDisk when removed externally', () => {
+    const s1 = openExisting(createSession(), osFile('C:\\notes\\a.md'))
+    const s2 = documentsReducer(s1, {
+      type: 'EXTERNAL_CHANGE',
+      payload: { path: null, canonicalPath: 'C:\\notes\\a.md', kind: 'removed' }
+    })
+
+    expect(s2.documents[0].externalState).toBe('deletedOnDisk')
+  })
+
   it('does not mark an unrelated standalone document', () => {
     const s1 = openExisting(createSession(), osFile('C:\\notes\\a.md'))
     const s2 = documentsReducer(s1, {

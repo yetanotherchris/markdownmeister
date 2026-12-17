@@ -2,7 +2,7 @@ import { isWithinOrEqual } from './workspace'
 import { splitFrontmatter, joinFrontmatter } from '../domain/frontmatter'
 import { sameFile } from '../domain/fileIdentity'
 import type { SourceSeed, VisualRestorePlan } from '../domain/caretSync'
-import type { OpenedFile } from '../../shared/ipc-contract'
+import type { DocumentChangeEvent, OpenedFile } from '../../shared/ipc-contract'
 
 export function markdownSame(a: string, b: string): boolean {
   const normalize = (s: string) => s.replace(/\r\n/g, '\n')
@@ -173,10 +173,7 @@ export type DocumentsAction =
   | { type: 'RELOAD'; payload: { id: string; content: string } }
   | { type: 'UPDATE_PATH'; payload: { id: string; path: string } }
   | { type: 'REROUTE_PATHS'; payload: { fromPath: string; toPath: string } }
-  | {
-      type: 'EXTERNAL_CHANGE'
-      payload: { path: string | null; canonicalPath?: string; kind: 'changed' | 'removed' }
-    }
+  | { type: 'EXTERNAL_CHANGE'; payload: DocumentChangeEvent }
   | { type: 'SET_VIEW'; payload: { id: string; view: 'formatted' | 'source' } }
   | { type: 'REFRESH_FROM_SOURCE'; payload: { id: string; content: string } }
   | {
@@ -573,7 +570,7 @@ export function handleReroutePaths(
 
 export function handleExternalChange(
   state: EditingSession,
-  payload: { path: string | null; canonicalPath?: string; kind: 'changed' | 'removed' }
+  payload: DocumentChangeEvent
 ): EditingSession {
   const { kind } = payload
   return {

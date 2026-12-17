@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain } from 'electron'
-import { ctx, resolveAbsolutePath } from './handlers/context'
+import { ctx, isRealPathWithinRoot } from './handlers/context'
 import { registerAppHandlers } from './handlers/app'
 import { registerFileHandlers } from './handlers/files'
 import { registerWorkspaceHandlers } from './handlers/workspace'
@@ -57,8 +57,7 @@ export function registerIpcHandlers(window: BrowserWindow, approvedRendererUrl: 
         window.webContents.send('document:externallyChanged', e)
       }
     },
-    (canonical) =>
-      ctx.workspaceRoot !== null && resolveAbsolutePath(ctx.workspaceRoot, canonical) !== null
+    (canonical) => ctx.workspaceRoot !== null && isRealPathWithinRoot(ctx.workspaceRoot, canonical)
   )
   // app first, it owns the window-close handler and the allowClose flag.
   registerAppHandlers(window, ctx)

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
@@ -29,11 +29,17 @@ describe('OpenedFileWatcher', () => {
       await delay(300)
 
       fs.writeFileSync(file, '# Updated externally')
-      await delay(500)
 
-      expect(
-        events.some((e) => e.path === null && e.canonicalPath === canonical && e.kind === 'changed')
-      ).toBe(true)
+      await vi.waitFor(
+        () => {
+          expect(
+            events.some(
+              (e) => e.path === null && e.canonicalPath === canonical && e.kind === 'changed'
+            )
+          ).toBe(true)
+        },
+        { timeout: 3000 }
+      )
     } finally {
       watcher.stop()
       fs.rmSync(dir, { recursive: true, force: true })
@@ -54,11 +60,17 @@ describe('OpenedFileWatcher', () => {
       await delay(300)
 
       fs.rmSync(file)
-      await delay(500)
 
-      expect(
-        events.some((e) => e.path === null && e.canonicalPath === canonical && e.kind === 'removed')
-      ).toBe(true)
+      await vi.waitFor(
+        () => {
+          expect(
+            events.some(
+              (e) => e.path === null && e.canonicalPath === canonical && e.kind === 'removed'
+            )
+          ).toBe(true)
+        },
+        { timeout: 3000 }
+      )
     } finally {
       watcher.stop()
       fs.rmSync(dir, { recursive: true, force: true })
@@ -81,9 +93,15 @@ describe('OpenedFileWatcher', () => {
 
       fs.writeFileSync(tmp, '# Replaced atomically')
       fs.renameSync(tmp, file)
-      await delay(500)
 
-      expect(events.some((e) => e.canonicalPath === canonical && e.kind === 'changed')).toBe(true)
+      await vi.waitFor(
+        () => {
+          expect(events.some((e) => e.canonicalPath === canonical && e.kind === 'changed')).toBe(
+            true
+          )
+        },
+        { timeout: 3000 }
+      )
       expect(events.some((e) => e.canonicalPath === canonical && e.kind === 'removed')).toBe(false)
     } finally {
       watcher.stop()
@@ -91,9 +109,11 @@ describe('OpenedFileWatcher', () => {
     }
   })
 
-  it('suppresses self-writes', async () => {
+  it('suppresses self-writes and directory-prefix mutations', async () => {
     const dir = createTempDir()
-    const file = path.join(dir, 'self.md')
+    const sub = path.join(dir, 'sub')
+    fs.mkdirSync(sub)
+    const file = path.join(sub, 'self.md')
     fs.writeFileSync(file, '# Before')
     const canonical = canonicalPath(file)
     const watcher = new OpenedFileWatcher()
@@ -106,9 +126,42 @@ describe('OpenedFileWatcher', () => {
 
       watcher.suppress(canonical)
       fs.writeFileSync(file, '# Self saved')
-      await delay(500)
+      await delay(400)
+
+      watcher.suppress(canonicalPath(sub))
+      fs.rmSync(file)
+      await delay(400)
 
       expect(events).toHaveLength(0)
+    } finally {
+      watcher.stop()
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('attaches files queued via watch() before start() is called', async () => {
+    const dir = createTempDir()
+    const file = path.join(dir, 'queued.md')
+    fs.writeFileSync(file, '# Queued')
+    const canonical = canonicalPath(file)
+    const watcher = new OpenedFileWatcher()
+    const events: DocumentChangeEvent[] = []
+
+    try {
+      watcher.watch(canonical)
+      watcher.start((e) => events.push(e))
+      await delay(300)
+
+      fs.writeFileSync(file, '# Queued updated')
+
+      await vi.waitFor(
+        () => {
+          expect(events.some((e) => e.canonicalPath === canonical && e.kind === 'changed')).toBe(
+            true
+          )
+        },
+        { timeout: 3000 }
+      )
     } finally {
       watcher.stop()
       fs.rmSync(dir, { recursive: true, force: true })
@@ -132,7 +185,7 @@ describe('OpenedFileWatcher', () => {
       await delay(300)
 
       fs.writeFileSync(file, '# After')
-      await delay(500)
+      await delay(400)
 
       expect(events).toHaveLength(0)
     } finally {

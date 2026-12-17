@@ -143,6 +143,18 @@ export function resolveAbsolutePath(root: string, absolutePath: string): string 
   }
 }
 
+/**
+ * Pure containment check for two already-resolved real paths. Used where the
+ * target may have just been deleted on disk so `fs.realpathSync` would fail.
+ */
+export function isRealPathWithinRoot(root: string, realFilePath: string): boolean {
+  const normRoot = process.platform === 'win32' ? root.toLowerCase() : root
+  const normFile = process.platform === 'win32' ? realFilePath.toLowerCase() : realFilePath
+  const relative = path.relative(normRoot, normFile)
+  if (!relative || path.isAbsolute(relative)) return false
+  return relative.split(path.sep)[0] !== '..'
+}
+
 export function validateShape(
   obj: unknown,
   requiredKeys: string[],
