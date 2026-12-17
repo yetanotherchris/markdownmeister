@@ -15,7 +15,7 @@ export function useOsOpen(opts: OsOpenDeps): void {
 
   useEffect(() => {
     const unsubFile = window.api.onOsFileOpen((file: OpenedFile) => {
-      depsRef.current.session.openFileFromTree(file)
+      depsRef.current.session.openFileFromTree(file, true)
     })
     const unsubFolder = window.api.onOsFolderOpen((info: WorkspaceInfo) => {
       void depsRef.current.folder.runPreparedFolderOpen(info)

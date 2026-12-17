@@ -1,5 +1,7 @@
 import { useCallback, useRef } from 'react'
+import type { DocumentChangeEvent } from '../../shared/ipc-contract'
 import type { EditingSession, DocumentState } from '../state/documents'
+import { sameFile } from '../domain/fileIdentity'
 
 export interface ExternalChangeHandler {
   (doc: DocumentState, kind: 'changed' | 'removed'): boolean
@@ -8,9 +10,7 @@ export interface ExternalChangeHandler {
 export interface DialogQueue {
   dialogInFlightRef: React.MutableRefObject<boolean>
   pendingErrorRef: React.MutableRefObject<string | null>
-  pendingExternalPromptRef: React.MutableRefObject<
-    Array<{ path: string; kind: 'changed' | 'removed' }>
-  >
+  pendingExternalPromptRef: React.MutableRefObject<DocumentChangeEvent[]>
   /** Registered by useExternalFileEvents so a deferred notice can be drained
    *  synchronously by releaseDialogSurface. */
   handleExternalChangeRef: React.MutableRefObject<ExternalChangeHandler | null>
@@ -23,7 +23,7 @@ export function useDialogQueue(sessionRef: React.MutableRefObject<EditingSession
   const dialogInFlightRef = useRef(false)
   // An operation-failed prompt queued while another prompt is up.
   const pendingErrorRef = useRef<string | null>(null)
-  const pendingExternalPromptRef = useRef<Array<{ path: string; kind: 'changed' | 'removed' }>>([])
+  const pendingExternalPromptRef = useRef<DocumentChangeEvent[]>([])
   const handleExternalChangeRef = useRef<ExternalChangeHandler | null>(null)
   const showOperationErrorRef = useRef<((message: string) => Promise<void>) | null>(null)
 
@@ -32,7 +32,7 @@ export function useDialogQueue(sessionRef: React.MutableRefObject<EditingSession
     const queuedPrompt = pendingExternalPromptRef.current.shift()
     const queuedError = pendingErrorRef.current
     if (queuedPrompt) {
-      const doc = sessionRef.current.documents.find((d) => d.path === queuedPrompt.path)
+      const doc = sessionRef.current.documents.find((d) => sameFile(d, queuedPrompt))
       if (doc && handleExternalChangeRef.current?.(doc, queuedPrompt.kind)) {
         pendingErrorRef.current = queuedError
         return

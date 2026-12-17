@@ -68,6 +68,82 @@ export function readFile(root: string, relativePath: string): OpenedFile {
   }
 }
 
+export const openedReadHandleOps = {
+  readSync(fd: number, buffer: Buffer, offset: number, length: number, position: number): number {
+    return fs.readSync(fd, buffer, offset, length, position)
+  }
+}
+
+function sameFileStat(opened: fs.Stats, named: fs.Stats): boolean {
+  if (opened.ino !== named.ino) return false
+  return opened.dev === 0 || named.dev === 0 || opened.dev === named.dev
+}
+
+function readHandleBytes(fd: number, size: number): Buffer {
+  const data = Buffer.alloc(size)
+  let offset = 0
+  while (offset < size) {
+    const read = openedReadHandleOps.readSync(fd, data, offset, size - offset, offset)
+    if (read === 0) break
+    offset += read
+  }
+  return data.subarray(0, offset)
+}
+
+/**
+ * Re-read an absolute path the caller has already authorized. Reads through
+ * the validated handle so a symlink or directory entry swapped in before the
+ * read cannot expose an unapproved file.
+ */
+export function readOpenedFile(absolutePath: string): OpenedFile {
+  let fd: number
+  try {
+    fd = fs.openSync(absolutePath, 'r')
+  } catch (e: unknown) {
+    const errno = e instanceof Error ? (e as NodeJS.ErrnoException).code : undefined
+    if (errno === 'ENOENT') {
+      throw Object.assign(new Error('File or directory not found'), { code: 'NOT_FOUND' })
+    }
+    if (errno === 'EISDIR') {
+      throw Object.assign(new Error('Target is not a file'), { code: 'IO' })
+    }
+    throw e
+  }
+
+  try {
+    const opened = fs.fstatSync(fd)
+    if (!opened.isFile()) {
+      throw Object.assign(new Error('Target is not a file'), { code: 'IO' })
+    }
+    const real = canonicalPath(absolutePath)
+    if (real !== absolutePath) {
+      throw Object.assign(new Error('Path is not an opened file'), { code: 'OUTSIDE_WORKSPACE' })
+    }
+    const named = fs.lstatSync(absolutePath)
+    if (named.isSymbolicLink() || !sameFileStat(named, opened)) {
+      throw Object.assign(new Error('Path is not an opened file'), { code: 'OUTSIDE_WORKSPACE' })
+    }
+
+    const buffer = readHandleBytes(fd, opened.size)
+    try {
+      new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+    } catch {
+      throw Object.assign(new Error('File is not valid UTF-8 text'), { code: 'NOT_TEXT' })
+    }
+
+    return {
+      path: null,
+      name: path.basename(absolutePath),
+      content: buffer.toString('utf-8'),
+      mtimeMs: opened.mtimeMs,
+      size: opened.size,
+      canonicalPath: absolutePath
+    }
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
 export function describeEntry(root: string, relativePath: string): EntryInfo {
   const { resolved } = resolveWithinRoot(root, relativePath)
   const stat = fs.statSync(resolved)

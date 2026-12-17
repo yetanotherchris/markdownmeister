@@ -3,6 +3,7 @@ import * as fs from 'fs'
 import { resolveWithinRoot } from '../../fs/paths'
 import { readFile } from '../../fs/read'
 import { canonicalPath } from '../../fs/identity'
+import { OpenedFileWatcher } from '../../fs/openedFileWatch'
 import {
   loadRecentItems,
   saveRecentItems,
@@ -38,7 +39,8 @@ export const ctx = {
   approvedRendererUrl: null as string | null,
   pendingFolderOpen: null as PendingFolderOpen | null,
   /** Real paths main opened, or the user chose in the save dialog. Process lifetime. */
-  openedPaths: new Set<string>()
+  openedPaths: new Set<string>(),
+  openedFileWatcher: new OpenedFileWatcher()
 }
 
 export function ok<T>(value: T): Result<T> {
@@ -141,6 +143,18 @@ export function resolveAbsolutePath(root: string, absolutePath: string): string 
   }
 }
 
+/**
+ * Pure containment check for two already-resolved real paths. Used where the
+ * target may have just been deleted on disk so `fs.realpathSync` would fail.
+ */
+export function isRealPathWithinRoot(root: string, realFilePath: string): boolean {
+  const normRoot = process.platform === 'win32' ? root.toLowerCase() : root
+  const normFile = process.platform === 'win32' ? realFilePath.toLowerCase() : realFilePath
+  const relative = path.relative(normRoot, normFile)
+  if (!relative || path.isAbsolute(relative)) return false
+  return relative.split(path.sep)[0] !== '..'
+}
+
 export function validateShape(
   obj: unknown,
   requiredKeys: string[],
@@ -215,6 +229,7 @@ export function openFileFromPath(filePath: string): OpenedFile {
       // the one to allowlist. Resolving again would add a second realpath call.
       const canonical = opened.canonicalPath ?? canonicalPath(filePath)
       ctx.openedPaths.add(canonical)
+      ctx.openedFileWatcher.watch(canonical)
       return { ...opened, canonicalPath: canonical }
     }
   }
@@ -231,6 +246,7 @@ export function openFileFromPath(filePath: string): OpenedFile {
   }
 
   ctx.openedPaths.add(canonical)
+  ctx.openedFileWatcher.watch(canonical)
   return {
     path: null,
     name: path.basename(filePath),

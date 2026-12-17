@@ -12,6 +12,7 @@ import { initialWorkspaceState, workspaceReducer, TreeNode } from './state/works
 import { getSettings } from './state/settings'
 import { instancePool } from './editor/instancePool'
 import { isDirtyLive as domainIsDirtyLive } from './domain/dirty'
+import { sameFile } from './domain/fileIdentity'
 import { useDialogQueue } from './hooks/useDialogQueue'
 import { useEditorPool } from './hooks/useEditorPool'
 import { useDocumentSession } from './hooks/useDocumentSession'
@@ -239,13 +240,16 @@ export default function App() {
     const unsubMenu = window.api.onMenuCommand(handleMenuCommand)
 
     const unsubDocument = window.api.onDocumentChanged((e) => {
-      const doc = sessionRef.current.documents.find((d) => d.path === e.path)
+      const doc = sessionRef.current.documents.find((d) => sameFile(d, e))
       if (!doc) return
-      dispatch({ type: 'EXTERNAL_CHANGE', payload: { path: e.path, kind: e.kind } })
+      dispatch({
+        type: 'EXTERNAL_CHANGE',
+        payload: { path: e.path, canonicalPath: e.canonicalPath, kind: e.kind }
+      })
       if (dialog.dialogInFlightRef.current) {
         const pending = dialog.pendingExternalPromptRef.current
-        if (!pending.some((item) => item.path === e.path && item.kind === e.kind)) {
-          pending.push({ path: e.path, kind: e.kind })
+        if (!pending.some((item) => sameFile(item, e) && item.kind === e.kind)) {
+          pending.push({ path: e.path, canonicalPath: e.canonicalPath, kind: e.kind })
         }
         return
       }

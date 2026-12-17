@@ -80,7 +80,8 @@ export interface WatchEvent {
 }
 
 export interface DocumentChangeEvent {
-  path: string
+  path: string | null
+  canonicalPath?: string
   kind: 'changed' | 'removed'
 }
 
@@ -218,6 +219,7 @@ export interface DesktopApi {
   searchContents(term: string): Promise<Result<SearchContentResult[]>>
   openFileDialog(): Promise<Result<OpenedFile | null>>
   readFile(relativePath: string): Promise<Result<OpenedFile>>
+  readOpenedFile(canonicalPath: string): Promise<Result<OpenedFile>>
   openRecentFile(path: string): Promise<Result<OpenedFile>>
   writeFile(relativePath: string, content: string): Promise<Result<WriteReceipt>>
   writeOpenedFile(canonicalPath: string, content: string): Promise<Result<WriteReceipt>>

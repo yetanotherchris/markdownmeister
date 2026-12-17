@@ -22,6 +22,7 @@ import {
   isRecentEntry,
   recordRecent,
   removeRecent,
+  resolveAbsolutePath,
   isAuthorizedRenderer
 } from './context'
 
@@ -104,6 +105,13 @@ export function registerWorkspaceHandlers(window: Electron.BrowserWindow, _ctx: 
         (e: DocumentChangeEvent) => window.webContents.send('document:externallyChanged', e)
       )
       candidate.open(pending.root)
+      for (const opened of ctx.openedPaths) {
+        const rel = resolveAbsolutePath(pending.root, opened)
+        if (rel) {
+          const parent = rel.includes('/') ? rel.split('/').slice(0, -1).join('/') : '.'
+          candidate.watchDir(parent)
+        }
+      }
 
       ctx.workspaceState?.close()
       ctx.workspaceState = candidate

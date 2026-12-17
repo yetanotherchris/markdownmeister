@@ -1,6 +1,37 @@
+import * as fs from 'fs'
 import { watch as chokidarWatch, FSWatcher } from 'chokidar'
 import { isMarkdown } from './read'
+import { canonicalPath } from './identity'
 import type { WatchEvent, DocumentChangeEvent } from '../../shared/ipc-contract'
+
+function isRegularFileOnDisk(filePath: string): boolean {
+  try {
+    const stat = fs.lstatSync(filePath)
+    return !stat.isSymbolicLink() && stat.isFile()
+  } catch {
+    return false
+  }
+}
+
+function resolveWatchKind(
+  eventType: 'add' | 'change' | 'unlink',
+  filePath: string,
+  isDir: boolean
+): 'added' | 'changed' | 'removed' {
+  if (eventType === 'add') return 'added'
+  if (eventType === 'unlink') {
+    return !isDir && isRegularFileOnDisk(filePath) ? 'changed' : 'removed'
+  }
+  return 'changed'
+}
+
+function safeCanonicalPath(filePath: string): string {
+  try {
+    return canonicalPath(filePath)
+  } catch {
+    return filePath
+  }
+}
 
 interface ChangeCallback {
   onWorkspaceChanged(e: WatchEvent): void
@@ -58,15 +89,18 @@ export class WorkspaceWatcher {
             return
           }
 
-          const kind =
-            eventType === 'add' ? 'added' : eventType === 'unlink' ? 'removed' : 'changed'
+          const kind = resolveWatchKind(eventType, filePath, isDir)
 
           const cbRef = this.callback
           if (cbRef) {
             cbRef.onWorkspaceChanged({ path: rel, kind, isDirectory: isDir })
 
             if (!isDir && (kind === 'changed' || kind === 'removed')) {
-              cbRef.onDocumentChanged({ path: rel, kind })
+              cbRef.onDocumentChanged({
+                path: rel,
+                canonicalPath: safeCanonicalPath(filePath),
+                kind
+              })
             }
           }
         }, 100)
