@@ -1,16 +1,16 @@
 class Markdownmeister < Formula
   desc "A WYSIWYG markdown editor for Windows, macOS, and Linux, built with Electron and Milkdown."
   homepage "https://github.com/yetanotherchris/markdownmeister"
-  version "1.9.0"
+  version "1.9.1"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/yetanotherchris/markdownmeister/releases/download/v1.9.0/markdownmeister-1.9.0-macos-arm64.zip"
-      sha256 "3987d66d983c277ea9b6f0306083933619f64bdec8a8a32c9ccdc5064d2038cb"
+      url "https://github.com/yetanotherchris/markdownmeister/releases/download/v1.9.1/markdownmeister-1.9.1-macos-arm64.zip"
+      sha256 "d1f2b2d73c07cfe9e0978a71c9f94b79ddc3674b53775af45e8716f425f2ba03"
     else
-      url "https://github.com/yetanotherchris/markdownmeister/releases/download/v1.9.0/markdownmeister-1.9.0-macos-x64.zip"
-      sha256 "5583e28e95a6503c8ea560c5e9aa9cacb4c1f9749a9dd4bcec8a24e87eda5233"
+      url "https://github.com/yetanotherchris/markdownmeister/releases/download/v1.9.1/markdownmeister-1.9.1-macos-x64.zip"
+      sha256 "5410b600d293b195f6fc7cb9329c181e547d7e868d43c3bae5c9b7d94f0adc3d"
     end
   end
 
@@ -18,8 +18,8 @@ class Markdownmeister < Formula
     if Hardware::CPU.arm?
       odie "MarkdownMeister does not provide a Linux arm64 build"
     else
-      url "https://github.com/yetanotherchris/markdownmeister/releases/download/v1.9.0/markdownmeister-1.9.0-linux-x64.AppImage"
-      sha256 "f223ace3638a0fd369f55374830acf78623db747d7d0953e685131611845a4ef"
+      url "https://github.com/yetanotherchris/markdownmeister/releases/download/v1.9.1/markdownmeister-1.9.1-linux-x64.AppImage"
+      sha256 "bc39af667355e51f2633f4f4e809c5c1b4e0ce626368386a42210cf461856eef"
     end
   end
 
@@ -27,7 +27,7 @@ class Markdownmeister < Formula
     if OS.mac?
       prefix.install "markdownmeister.app" => "MarkdownMeister.app"
     else
-      bin.install "markdownmeister-1.9.0-linux-x64.AppImage" => "markdownmeister"
+      bin.install "markdownmeister-1.9.1-linux-x64.AppImage" => "markdownmeister"
     end
   end
 
