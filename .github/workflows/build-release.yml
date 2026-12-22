@@ -262,7 +262,7 @@ jobs:
           done
 
       - name: Create draft GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # softprops/action-gh-release v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # softprops/action-gh-release v3
         with:
           draft: true
           files: artifacts/*
@@ -297,7 +297,7 @@ jobs:
         run: ./updatepackagejson.ps1 -Version "$env:RELEASE_VERSION"
 
       - name: Commit updated package definitions
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # stefanzweifel/git-auto-commit-action v7
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # stefanzweifel/git-auto-commit-action v7
         with:
           commit_message: 'chore(release): update package definitions to v${{ steps.version.outputs.VERSION }}'
           branch: main
@@ -306,6 +306,6 @@ jobs:
           commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # softprops/action-gh-release v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # softprops/action-gh-release v3
         with:
           tag_name: ${{ github.ref_name }}
